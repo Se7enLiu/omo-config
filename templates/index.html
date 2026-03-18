@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OhMyOpenCode Config Manager</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#1a1b2e;--bg2:#222339;--bg3:#2a2b42;--bg4:#32335a;
+  --accent:#7c3aed;--accent2:#6d28d9;--accent-glow:rgba(124,58,237,.25);
+  --green:#22c55e;--red:#ef4444;--amber:#f59e0b;--cyan:#06b6d4;
+  --txt:#e2e8f0;--txt2:#94a3b8;--txt3:#64748b;
+  --mono:'Cascadia Code','Fira Code','JetBrains Mono','SF Mono',monospace;
+  --sans:'Segoe UI','SF Pro Display',system-ui,-apple-system,sans-serif;
+  --radius:8px;--radius-lg:12px;
+}
+html{font-size:14px}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);line-height:1.6;min-height:100vh}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* Layout */
+.app{max-width:1400px;margin:0 auto;padding:20px 24px 60px}
+header{display:flex;align-items:center;gap:14px;padding:20px 0 28px;border-bottom:1px solid var(--bg4);margin-bottom:28px}
+header .logo{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),var(--cyan));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff}
+header h1{font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,var(--txt),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+header .subtitle{color:var(--txt3);font-size:.85rem;margin-left:auto}
+
+/* Section */
+.section{margin-bottom:28px;background:var(--bg2);border:1px solid var(--bg4);border-radius:var(--radius-lg);overflow:hidden}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;cursor:pointer;user-select:none;transition:background .15s}
+.section-header:hover{background:var(--bg3)}
+.section-header h2{font-size:1.1rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.section-header h2 .badge{font-size:.7rem;background:var(--accent);color:#fff;padding:2px 8px;border-radius:10px;font-weight:500}
+.section-header .chevron{transition:transform .2s;color:var(--txt3);font-size:1.2rem}
+.section-header.collapsed .chevron{transform:rotate(-90deg)}
+.section-body{padding:0 20px 20px}
+.section-header.collapsed+.section-body{display:none}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:var(--radius);border:1px solid transparent;cursor:pointer;font-size:.82rem;font-weight:500;font-family:var(--sans);transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent2);box-shadow:0 0 20px var(--accent-glow)}
+.btn-sm{padding:4px 10px;font-size:.78rem}
+.btn-success{background:var(--green);color:#fff}
+.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{background:#dc2626}
+.btn-ghost{background:transparent;color:var(--txt2);border-color:var(--bg4)}
+.btn-ghost:hover{background:var(--bg3);color:var(--txt)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn .spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:none}
+.btn.loading .spinner{display:inline-block}
+.btn.loading{pointer-events:none;opacity:.7}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Tables */
+.table-wrap{overflow-x:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{text-align:left;padding:10px 12px;background:var(--bg3);color:var(--txt2);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--bg3);vertical-align:middle}
+tr:hover td{background:rgba(124,58,237,.04)}
+.agent-name{font-family:var(--mono);font-weight:600;color:var(--cyan);font-size:.85rem}
+.agent-desc{color:var(--txt3);font-size:.78rem;max-width:180px}
+
+/* Chips / Tags */
+.chip{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.72rem;font-family:var(--mono);background:var(--bg3);color:var(--txt2);margin:1px 2px;white-space:nowrap}
+.chip-accent{background:var(--accent-glow);color:var(--accent)}
+.chip-model{background:rgba(6,182,212,.12);color:var(--cyan)}
+.fallback-list{display:flex;flex-wrap:wrap;gap:3px;max-width:280px}
+.fallback-list .chip{position:relative;padding-left:14px}
+.fallback-list .chip::before{content:attr(data-idx);position:absolute;left:3px;top:50%;transform:translateY(-50%);font-size:.6rem;color:var(--txt3);font-weight:700}
+
+/* Inputs / Selects */
+.input,select{background:var(--bg);color:var(--txt);border:1px solid var(--bg4);border-radius:var(--radius);padding:6px 10px;font-size:.82rem;font-family:var(--mono);outline:none;transition:border-color .15s;width:100%}
+.input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow)}
+select{cursor:pointer;min-width:200px}
+select option{background:var(--bg2);color:var(--txt)}
+.input-group{display:flex;flex-direction:column;gap:6px}
+.input-group label{font-size:.78rem;color:var(--txt2);font-weight:500}
+.input-sm{padding:4px 8px;font-size:.78rem}
+
+/* Models chip list */
+.models-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow-y:auto;padding:12px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--bg3)}
+.models-grid .chip{cursor:default;padding:4px 10px;font-size:.78rem}
+.models-grid .chip:hover{background:var(--accent-glow);color:var(--accent)}
+.models-count{color:var(--txt3);font-size:.8rem;margin-top:8px}
+
+/* LLM Panel */
+.llm-panel{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.llm-panel .input-group{min-width:0}
+.llm-result{margin-top:16px;background:var(--bg);border:1px solid var(--bg3);border-radius:var(--radius);padding:16px;max-height:500px;overflow-y:auto}
+.llm-result pre{font-family:var(--mono);font-size:.78rem;white-space:pre-wrap;word-break:break-all;color:var(--txt2)}
+
+/* Analysis preview cards */
+.rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.rec-card{background:var(--bg2);border:1px solid var(--bg4);border-radius:var(--radius);padding:12px}
+.rec-card h4{font-family:var(--mono);color:var(--cyan);font-size:.85rem;margin-bottom:6px}
+.rec-card .rec-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:.78rem}
+.rec-card .rec-label{color:var(--txt3)}
+.rec-card .rec-value{font-family:var(--mono);color:var(--txt)}
+
+/* Raw JSON */
+.raw-json{background:var(--bg);border:1px solid var(--bg3);border-radius:var(--radius);padding:16px;max-height:400px;overflow:auto}
+.raw-json pre{font-family:var(--mono);font-size:.78rem;color:var(--txt2);white-space:pre-wrap}
+
+/* Toast */
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:var(--radius);color:#fff;font-size:.85rem;animation:slideIn .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.4);max-width:360px}
+.toast-success{background:var(--green)}
+.toast-error{background:var(--red)}
+.toast-info{background:var(--accent)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes slideOut{from{opacity:1}to{opacity:0;transform:translateX(100%)}}
+
+/* Loading */
+.loading-overlay{display:none;position:absolute;inset:0;background:rgba(26,27,46,.8);z-index:10;align-items:center;justify-content:center;border-radius:var(--radius-lg)}
+.loading-overlay.active{display:flex}
+.loading-text{color:var(--txt2);font-size:.9rem;display:flex;align-items:center;gap:10px}
+.loading-text .spinner{width:20px;height:20px;border:2px solid var(--bg4);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+
+/* Status dot */
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.status-dot.ok{background:var(--green)}
+.status-dot.warn{background:var(--amber)}
+.status-dot.err{background:var(--red)}
+
+/* Actions cell */
+.actions-cell{display:flex;gap:6px;align-items:center}
+
+@media(max-width:1100px){
+  .llm-panel{grid-template-columns:1fr}
+  .rec-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">O</div>
+    <div>
+      <h1>OhMyOpenCode Config Manager</h1>
+    </div>
+    <span class="subtitle" id="configPath"></span>
+  </header>
+
+  <!-- Models Section -->
+  <div class="section">
+    <div class="section-header collapsed" onclick="toggleSection(this)">
+      <h2>Available Models <span class="badge" id="modelsCount">0</span></h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-ghost btn-sm" id="refreshModelsBtn" onclick="event.stopPropagation();loadModels()">
+          <span class="spinner"></span> Refresh Models
+        </button>
+        <span class="chevron">&#9660;</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="models-grid" id="modelsGrid">
+        <span style="color:var(--txt3)">Click "Refresh Models" to load from <code>opencode models</code></span>
+      </div>
+      <div class="models-count" id="modelsInfo"></div>
+    </div>
+  </div>
+
+  <!-- Agents Section -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>Agents Configuration <span class="badge" id="agentsCount">0</span></h2>
+      <span class="chevron">&#9660;</span>
+    </div>
+    <div class="section-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Agent</th>
+              <th>Description</th>
+              <th>Current Model</th>
+              <th>Default (GitHub)</th>
+              <th>Fallback Order</th>
+              <th>Variant</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="agentsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Categories Section -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>Categories Configuration <span class="badge" id="categoriesCount">0</span></h2>
+      <span class="chevron">&#9660;</span>
+    </div>
+    <div class="section-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Current Model</th>
+              <th>Default (GitHub)</th>
+              <th>Fallback Order</th>
+              <th>Variant</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="categoriesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- LLM Configuration -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>LLM Analysis &amp; Update</h2>
+      <span class="chevron">&#9660;</span>
+    </div>
+    <div class="section-body">
+      <p style="color:var(--txt3);font-size:.82rem;margin-bottom:14px">
+        Configure an OpenAI-compatible LLM to analyze
+        <a href="https://github.com/code-yeongyu/oh-my-openagent/blob/dev/src/shared/model-requirements.ts" target="_blank">model-requirements.ts</a>
+        and generate update recommendations.
+      </p>
+      <div class="llm-panel">
+        <div class="input-group">
+          <label>API Key</label>
+          <input type="password" class="input" id="llmApiKey" placeholder="sk-...">
+        </div>
+        <div class="input-group">
+          <label>Base URL</label>
+          <input type="text" class="input" id="llmBaseUrl" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1">
+        </div>
+        <div class="input-group">
+          <label>Model Name</label>
+          <input type="text" class="input" id="llmModelName" value="gpt-4o" placeholder="gpt-4o">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="analyzeBtn" onclick="runLlmAnalysis()">
+          <span class="spinner"></span> Analyze model-requirements.ts
+        </button>
+        <button class="btn btn-success" id="applyBtn" onclick="applyRecommendations()" style="display:none">
+          <span class="spinner"></span> Apply Recommendations
+        </button>
+      </div>
+      <div id="llmResult" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- Raw Config -->
+  <div class="section">
+    <div class="section-header collapsed" onclick="toggleSection(this)">
+      <h2>Raw Config JSON</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();copyRawConfig()">Copy</button>
+        <span class="chevron">&#9660;</span>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="raw-json"><pre id="rawJson">Loading...</pre></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────
+let currentConfig = {};
+let availableModels = [];
+let modelRequirements = { agents: {}, categories: {} };
+let llmRecommendations = null;
+
+const AGENT_DESCRIPTIONS = {
+  'sisyphus': '主编排器 - 委托任务编排分配、TODO、后台并行',
+  'atlas': '高级编排器 - 全生命周期管理，任务路由',
+  'prometheus': '战略规划 - 需求澄清、计划验证、任务分解',
+  'metis': '预分析规划顾问 - 问题理解、风险分析',
+  'momus': '计划与结果验证 - 合理性检查和评审',
+  'hephaestus': '深度自主工作 - 仅Codex模型',
+  'sisyphus-junior': '初级执行器 - 委派子任务执行',
+  'oracle': '咨询/调试/架构专家 - 代码审查',
+  'librarian': '文档/仓库检索专家 - API手册/GitHub搜索',
+  'explore': '快速代码库探索 - 上下文感知搜索',
+  'frontend-ui-ux-engineer': '前端UI/UX工程师',
+  'document-writer': '文档写作',
+  'multimodal-looker': '多模态分析 - PDF/图片分析',
+};
+
+const CATEGORY_DESCRIPTIONS = {
+  'visual-engineering': '视觉/前端/GUI',
+  'ultrabrain': '超大脑 - 高难度逻辑任务',
+  'deep': '深度执行 - 长周期深度任务',
+  'artistry': '高度创意/艺术任务',
+  'quick': '快速小活 - 简单修改',
+  'unspecified-low': '低精力未分类任务',
+  'unspecified-high': '高精力未分类任务',
+  'writing': '文本/写作',
+};
+
+// ─── Utils ───────────────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.animation = 'slideOut .3s ease forwards'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+function toggleSection(header) {
+  header.classList.toggle('collapsed');
+}
+
+function setLoading(btn, loading) {
+  if (loading) { btn.classList.add('loading'); } else { btn.classList.remove('loading'); }
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+}
+
+// ─── API ─────────────────────────────────────────────────────────────
+async function fetchJson(url, opts) {
+  const resp = await fetch(url, opts);
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+  return data;
+}
+
+// ─── Load Config ─────────────────────────────────────────────────────
+async function loadConfig() {
+  try {
+    currentConfig = await fetchJson('/api/config');
+    renderAgents();
+    renderCategories();
+    renderRawJson();
+    document.getElementById('configPath').textContent = '~/.config/opencode/oh-my-opencode.json';
+  } catch (e) {
+    toast('Failed to load config: ' + e.message, 'error');
+  }
+}
+
+// ─── Load Models ─────────────────────────────────────────────────────
+async function loadModels() {
+  const btn = document.getElementById('refreshModelsBtn');
+  setLoading(btn, true);
+  try {
+    availableModels = await fetchJson('/api/models');
+    renderModels();
+    // Re-render tables to update dropdowns
+    renderAgents();
+    renderCategories();
+    toast(`Loaded ${availableModels.length} models`, 'success');
+  } catch (e) {
+    toast('Failed to load models: ' + e.message, 'error');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+function renderModels() {
+  const grid = document.getElementById('modelsGrid');
+  const count = document.getElementById('modelsCount');
+  const info = document.getElementById('modelsInfo');
+  if (!availableModels.length || (availableModels.length === 1 && availableModels[0].startsWith('Error'))) {
+    grid.innerHTML = `<span style="color:var(--red)">${escapeHtml(availableModels[0] || 'No models found')}</span>`;
+    count.textContent = '0';
+    info.textContent = '';
+    return;
+  }
+  grid.innerHTML = availableModels.map(m => `<span class="chip chip-model">${escapeHtml(m)}</span>`).join('');
+  count.textContent = availableModels.length;
+  info.textContent = `${availableModels.length} models available`;
+}
+
+// ─── Load Model Requirements ─────────────────────────────────────────
+async function loadModelRequirements() {
+  try {
+    modelRequirements = await fetchJson('/api/model-requirements');
+    // Re-render if config already loaded
+    if (currentConfig.agents) renderAgents();
+    if (currentConfig.categories) renderCategories();
+  } catch (e) {
+    console.warn('Failed to load model requirements:', e);
+  }
+}
+
+// ─── Render Agents ───────────────────────────────────────────────────
+function buildModelSelect(currentModel, id) {
+  if (availableModels.length > 0) {
+    let html = `<select id="${id}" class="input-sm" style="min-width:220px">`;
+    // Add current model as option if not in list
+    const allModels = [...availableModels];
+    if (currentModel && !allModels.includes(currentModel)) {
+      allModels.unshift(currentModel);
+    }
+    for (const m of allModels) {
+      const sel = m === currentModel ? ' selected' : '';
+      html += `<option value="${escapeHtml(m)}"${sel}>${escapeHtml(m)}</option>`;
+    }
+    html += '</select>';
+    return html;
+  }
+  return `<input type="text" id="${id}" class="input input-sm" value="${escapeHtml(currentModel || '')}" style="min-width:220px">`;
+}
+
+function renderFallback(chain) {
+  if (!chain || !chain.length) return '<span style="color:var(--txt3)">-</span>';
+  return '<div class="fallback-list">' + chain.map((entry, i) => {
+    const label = entry.model + (entry.variant ? ` (${entry.variant})` : '');
+    return `<span class="chip" data-idx="${i+1}" title="Providers: ${(entry.providers||[]).join(', ')}">${escapeHtml(label)}</span>`;
+  }).join('') + '</div>';
+}
+
+function renderAgents() {
+  const tbody = document.getElementById('agentsTableBody');
+  const agents = currentConfig.agents || {};
+  const names = Object.keys(agents);
+  document.getElementById('agentsCount').textContent = names.length;
+
+  tbody.innerHTML = names.map(name => {
+    const a = agents[name];
+    const req = modelRequirements.agents?.[name];
+    const defaultModel = req?.fallbackChain?.[0] ?
+      `${req.fallbackChain[0].providers[0]}/${req.fallbackChain[0].model}` : '-';
+    const desc = AGENT_DESCRIPTIONS[name] || (req?.description || '');
+    const fallbackHtml = renderFallback(req?.fallbackChain);
+    const selectHtml = buildModelSelect(a.model, `agent-model-${name}`);
+    const variant = a.variant || '';
+
+    return `<tr>
+      <td><span class="agent-name">${escapeHtml(name)}</span></td>
+      <td><span class="agent-desc">${escapeHtml(desc)}</span></td>
+      <td>${selectHtml}</td>
+      <td><span class="chip chip-accent">${escapeHtml(defaultModel)}</span></td>
+      <td>${fallbackHtml}</td>
+      <td><input type="text" class="input input-sm" id="agent-variant-${name}" value="${escapeHtml(variant)}" style="width:80px" placeholder="-"></td>
+      <td><div class="actions-cell"><button class="btn btn-primary btn-sm" onclick="saveAgent('${name}')">Save</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function saveAgent(name) {
+  const modelEl = document.getElementById(`agent-model-${name}`);
+  const variantEl = document.getElementById(`agent-variant-${name}`);
+  const model = modelEl.value;
+  const variant = variantEl.value.trim();
+
+  const body = { name, model };
+  if (variant) body.variant = variant;
+
+  try {
+    await fetchJson('/api/config/agent', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    toast(`Agent "${name}" saved`, 'success');
+    // Refresh config
+    currentConfig = await fetchJson('/api/config');
+    renderRawJson();
+  } catch (e) {
+    toast(`Failed to save: ${e.message}`, 'error');
+  }
+}
+
+// ─── Render Categories ───────────────────────────────────────────────
+function renderCategories() {
+  const tbody = document.getElementById('categoriesTableBody');
+  const cats = currentConfig.categories || {};
+  const names = Object.keys(cats);
+  document.getElementById('categoriesCount').textContent = names.length;
+
+  tbody.innerHTML = names.map(name => {
+    const c = cats[name];
+    const req = modelRequirements.categories?.[name];
+    const defaultModel = req?.fallbackChain?.[0] ?
+      `${req.fallbackChain[0].providers[0]}/${req.fallbackChain[0].model}` : '-';
+    const desc = CATEGORY_DESCRIPTIONS[name] || '';
+    const fallbackHtml = renderFallback(req?.fallbackChain);
+    const selectHtml = buildModelSelect(c.model, `cat-model-${name}`);
+    const variant = c.variant || '';
+
+    return `<tr>
+      <td><span class="agent-name">${escapeHtml(name)}</span></td>
+      <td><span class="agent-desc">${escapeHtml(desc)}</span></td>
+      <td>${selectHtml}</td>
+      <td><span class="chip chip-accent">${escapeHtml(defaultModel)}</span></td>
+      <td>${fallbackHtml}</td>
+      <td><input type="text" class="input input-sm" id="cat-variant-${name}" value="${escapeHtml(variant)}" style="width:80px" placeholder="-"></td>
+      <td><div class="actions-cell"><button class="btn btn-primary btn-sm" onclick="saveCategory('${name}')">Save</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function saveCategory(name) {
+  const modelEl = document.getElementById(`cat-model-${name}`);
+  const variantEl = document.getElementById(`cat-variant-${name}`);
+  const model = modelEl.value;
+  const variant = variantEl.value.trim();
+
+  const body = { name, model };
+  if (variant) body.variant = variant;
+
+  try {
+    await fetchJson('/api/config/category', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    toast(`Category "${name}" saved`, 'success');
+    currentConfig = await fetchJson('/api/config');
+    renderRawJson();
+  } catch (e) {
+    toast(`Failed to save: ${e.message}`, 'error');
+  }
+}
+
+// ─── Raw JSON ────────────────────────────────────────────────────────
+function renderRawJson() {
+  document.getElementById('rawJson').textContent = JSON.stringify(currentConfig, null, 2);
+}
+
+function copyRawConfig() {
+  navigator.clipboard.writeText(JSON.stringify(currentConfig, null, 2))
+    .then(() => toast('Copied to clipboard', 'success'))
+    .catch(() => toast('Failed to copy', 'error'));
+}
+
+// ─── LLM Analysis ────────────────────────────────────────────────────
+async function runLlmAnalysis() {
+  const apiKey = document.getElementById('llmApiKey').value.trim();
+  const baseUrl = document.getElementById('llmBaseUrl').value.trim();
+  const modelName = document.getElementById('llmModelName').value.trim();
+
+  if (!apiKey) { toast('Please enter an API key', 'error'); return; }
+  if (!baseUrl) { toast('Please enter a Base URL', 'error'); return; }
+  if (!modelName) { toast('Please enter a Model Name', 'error'); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  setLoading(btn, true);
+
+  try {
+    const result = await fetchJson('/api/llm-analyze', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ api_key: apiKey, base_url: baseUrl, model_name: modelName })
+    });
+
+    llmRecommendations = result;
+    renderLlmResult(result);
+    document.getElementById('applyBtn').style.display = 'inline-flex';
+    toast('Analysis complete', 'success');
+  } catch (e) {
+    toast('Analysis failed: ' + e.message, 'error');
+    document.getElementById('llmResult').style.display = 'block';
+    document.getElementById('llmResult').innerHTML = `<div class="llm-result"><pre style="color:var(--red)">${escapeHtml(e.message)}</pre></div>`;
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+function renderLlmResult(data) {
+  const container = document.getElementById('llmResult');
+  container.style.display = 'block';
+
+  let html = '<h3 style="color:var(--txt);margin-bottom:12px;font-size:.95rem">Analysis Results</h3>';
+
+  // Agents
+  if (data.agents) {
+    html += '<h4 style="color:var(--accent);margin:12px 0 8px;font-size:.88rem">Agents</h4>';
+    html += '<div class="rec-grid">';
+    for (const [name, rec] of Object.entries(data.agents)) {
+      html += `<div class="rec-card">
+        <h4>${escapeHtml(name)}</h4>
+        ${rec.description ? `<div style="color:var(--txt3);font-size:.75rem;margin-bottom:6px">${escapeHtml(rec.description)}</div>` : ''}
+        <div class="rec-row"><span class="rec-label">Default Model</span><span class="rec-value">${escapeHtml(rec.defaultModel || '-')}</span></div>
+        <div class="rec-row"><span class="rec-label">Variant</span><span class="rec-value">${escapeHtml(rec.variant || '-')}</span></div>
+        <div class="rec-row"><span class="rec-label">Fallback</span><span class="rec-value" style="font-size:.72rem">${escapeHtml((rec.fallbackOrder||[]).join(' → '))}</span></div>
+        ${rec.requirements ? `<div class="rec-row"><span class="rec-label">Requirements</span><span class="rec-value" style="font-size:.72rem;color:var(--amber)">${escapeHtml(rec.requirements)}</span></div>` : ''}
+      </div>`;
+    }
+    html += '</div>';
+  }
+
+  // Categories
+  if (data.categories) {
+    html += '<h4 style="color:var(--accent);margin:16px 0 8px;font-size:.88rem">Categories</h4>';
+    html += '<div class="rec-grid">';
+    for (const [name, rec] of Object.entries(data.categories)) {
+      html += `<div class="rec-card">
+        <h4>${escapeHtml(name)}</h4>
+        ${rec.description ? `<div style="color:var(--txt3);font-size:.75rem;margin-bottom:6px">${escapeHtml(rec.description)}</div>` : ''}
+        <div class="rec-row"><span class="rec-label">Default Model</span><span class="rec-value">${escapeHtml(rec.defaultModel || '-')}</span></div>
+        <div class="rec-row"><span class="rec-label">Variant</span><span class="rec-value">${escapeHtml(rec.variant || '-')}</span></div>
+        <div class="rec-row"><span class="rec-label">Fallback</span><span class="rec-value" style="font-size:.72rem">${escapeHtml((rec.fallbackOrder||[]).join(' → '))}</span></div>
+      </div>`;
+    }
+    html += '</div>';
+  }
+
+  container.innerHTML = html;
+}
+
+async function applyRecommendations() {
+  if (!llmRecommendations) { toast('No recommendations to apply', 'error'); return; }
+  if (!confirm('Apply LLM recommendations to your config? This will update agent and category models.')) return;
+
+  const btn = document.getElementById('applyBtn');
+  setLoading(btn, true);
+
+  try {
+    const result = await fetchJson('/api/apply-recommendations', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ recommendations: llmRecommendations, available_models: availableModels })
+    });
+
+    currentConfig = result.config || await fetchJson('/api/config');
+    renderAgents();
+    renderCategories();
+    renderRawJson();
+    toast('Recommendations applied!', 'success');
+  } catch (e) {
+    toast('Failed to apply: ' + e.message, 'error');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+// ─── Init ────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadConfig();
+  loadModelRequirements();
+});
+</script>
+</body>
+</html>
